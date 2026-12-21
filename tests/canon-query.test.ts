@@ -193,9 +193,14 @@ test("enforces page size, strict key order, and the continuation cursor", async 
 
   assert.equal((await withFacts([a, b], cursorFor(b))(input)).status, "OK");
   assert.equal((await withFacts([a, b], null)(input)).status, "OK");
+  // Code-point order differs from UTF-16 order above the BMP.
+  const bmp = "canon/L2/entities/\uFF61.json";
+  const astral = "canon/L2/entities/\u{1F600}.json";
+  assert.equal((await withFacts([bmp, astral], null)(input)).status, "OK");
   const invalid = [
     withFacts([b, a], null),
     withFacts([a, a], null),
+    withFacts([astral, bmp], null),
     withFacts([a, b], cursorFor(a)),
     withFacts([], cursorFor(a)),
     withFacts(

@@ -109,35 +109,49 @@ export interface CanonQueryRequest {
   filters: { entity_ids: string[] };
   page: { limit: number };
 }
-export type CanonQueryPort = (...args: [CanonQueryRequest]) => Promise<unknown>;
+export type CanonQueryPort = (request: CanonQueryRequest) => Promise<unknown>;
 type QueryResult = z.infer<typeof resultSchema>;
 type Entry = z.infer<typeof entry>;
-type SortKey = [number, string, string, string];
+interface SortKey {
+  collection: number;
+  kind: string;
+  recordId: string;
+  path: string;
+}
 
 const PAGE_LIMIT = 25;
+const COLLECTION_ORDER = new Map<string, number>(
+  collections.map((name, index) => [name, index]),
+);
 
 function inside(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(prefix + "/");
 }
 
+function inScopeOf(sourcePaths: string[], path: string): boolean {
+  return sourcePaths.some((prefix) => inside(path, prefix));
+}
+
 /** Compare two strings by Unicode code point, as the pinned contract orders keys. */
 function compareCodePoints(a: string, b: string): number {
-  const left = Array.from(a);
-  const right = Array.from(b);
-  for (let i = 0; i < Math.min(left.length, right.length); i++) {
-    const diff = left[i].codePointAt(0)! - right[i].codePointAt(0)!;
+  const left = a[Symbol.iterator]();
+  const right = b[Symbol.iterator]();
+  for (;;) {
+    const l = left.next();
+    const r = right.next();
+    if (l.done || r.done) return Number(!l.done) - Number(!r.done);
+    const diff = (l.value.codePointAt(0) ?? 0) - (r.value.codePointAt(0) ?? 0);
     if (diff !== 0) return diff;
   }
-  return left.length - right.length;
 }
 
 function compareKeys(a: SortKey, b: SortKey): number {
-  if (a[0] !== b[0]) return a[0] - b[0];
-  for (let i = 1; i < 4; i++) {
-    const diff = compareCodePoints(a[i] as string, b[i] as string);
-    if (diff !== 0) return diff;
-  }
-  return 0;
+  return (
+    a.collection - b.collection ||
+    compareCodePoints(a.kind, b.kind) ||
+    compareCodePoints(a.recordId, b.recordId) ||
+    compareCodePoints(a.path, b.path)
+  );
 }
 
 /** Return each collection's entries in the contract's collection order. */
@@ -153,9 +167,14 @@ function collectionLists(result: QueryResult): Entry[][] {
 }
 
 function sortKeys(result: QueryResult): SortKey[] {
-  return collectionLists(result).flatMap((list, index) =>
+  return collectionLists(result).flatMap((list, collection) =>
     list.map(
-      (item): SortKey => [index, item.kind, item.record_id, item.source.path],
+      (item): SortKey => ({
+        collection,
+        kind: item.kind,
+        recordId: item.record_id,
+        path: item.source.path,
+      }),
     ),
   );
 }
@@ -164,19 +183,20 @@ function sortKeys(result: QueryResult): SortKey[] {
 function paginationValid(result: QueryResult): boolean {
   const keys = sortKeys(result);
   if (keys.length > PAGE_LIMIT) return false;
-  for (let i = 1; i < keys.length; i++) {
-    if (compareKeys(keys[i - 1], keys[i]) >= 0) return false;
+  let last: SortKey | undefined;
+  for (const current of keys) {
+    if (last !== undefined && compareKeys(last, current) >= 0) return false;
+    last = current;
   }
   const next = result.next_after;
   if (next === null) return true;
-  const last = keys.at(-1);
   if (last === undefined) return false;
-  const cursorKey: SortKey = [
-    collections.indexOf(next.collection),
-    next.kind,
-    next.record_id,
-    next.source_path,
-  ];
+  const cursorKey: SortKey = {
+    collection: COLLECTION_ORDER.get(next.collection) ?? -1,
+    kind: next.kind,
+    recordId: next.record_id,
+    path: next.source_path,
+  };
   return compareKeys(last, cursorKey) === 0;
 }
 
@@ -185,7 +205,6 @@ function matchesPin(
   scope: CanonQueryScope,
   key: string,
   entityId: string,
-  inScope: (path: string) => boolean,
 ): boolean {
   if (
     result.commit !== scope.commit ||
@@ -200,7 +219,7 @@ function matchesPin(
         record_id === entityId &&
         source.commit === scope.commit &&
         source.layer === scope.layer &&
-        inScope(source.path),
+        inScopeOf(scope.sourcePaths, source.path),
     );
 }
 
@@ -217,15 +236,11 @@ function classify(
   scope: CanonQueryScope,
   key: string,
   entityId: string,
-  inScope: (path: string) => boolean,
 ): CanonLookupResult {
   const parsed = resultSchema.safeParse(raw);
   if (!parsed.success) return { status: "INVALID_RESPONSE" };
   const result = parsed.data;
-  if (
-    !matchesPin(result, scope, key, entityId, inScope) ||
-    !paginationValid(result)
-  )
+  if (!matchesPin(result, scope, key, entityId) || !paginationValid(result))
     return { status: "INVALID_RESPONSE" };
   const hasKnownRecord = collectionLists(result)
     .slice(0, -1)
@@ -243,8 +258,6 @@ export function createCanonLookup(pin: CanonQueryScope, query: CanonQueryPort) {
       "Canon query sources must be unique paths within the pinned layer",
     );
 
-  const inScope = (path: string) =>
-    scope.sourcePaths.some((prefix) => inside(path, prefix));
   return async (
     input: z.infer<typeof inputSchema>,
   ): Promise<CanonLookupResult> => {
@@ -265,7 +278,7 @@ export function createCanonLookup(pin: CanonQueryScope, query: CanonQueryPort) {
     } catch {
       return { status: "UNAVAILABLE" };
     }
-    return classify(raw, scope, key, entityId, inScope);
+    return classify(raw, scope, key, entityId);
   };
 }
 
