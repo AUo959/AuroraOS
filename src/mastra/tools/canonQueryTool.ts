@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
@@ -132,26 +133,23 @@ function inScopeOf(sourcePaths: string[], path: string): boolean {
   return sourcePaths.some((prefix) => inside(path, prefix));
 }
 
-/** Compare two strings by Unicode code point, as the pinned contract orders keys. */
+/** Compare two strings by Unicode code point (UTF-8 byte order is equivalent). */
 function compareCodePoints(a: string, b: string): number {
-  const left = a[Symbol.iterator]();
-  const right = b[Symbol.iterator]();
-  for (;;) {
-    const l = left.next();
-    const r = right.next();
-    if (l.done || r.done) return Number(!l.done) - Number(!r.done);
-    const diff = (l.value.codePointAt(0) ?? 0) - (r.value.codePointAt(0) ?? 0);
-    if (diff !== 0) return diff;
-  }
+  return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 }
 
 function compareKeys(a: SortKey, b: SortKey): number {
-  return (
-    a.collection - b.collection ||
-    compareCodePoints(a.kind, b.kind) ||
-    compareCodePoints(a.recordId, b.recordId) ||
-    compareCodePoints(a.path, b.path)
-  );
+  if (a.collection !== b.collection) return a.collection - b.collection;
+  const pairs: [string, string][] = [
+    [a.kind, b.kind],
+    [a.recordId, b.recordId],
+    [a.path, b.path],
+  ];
+  for (const [left, right] of pairs) {
+    const diff = compareCodePoints(left, right);
+    if (diff !== 0) return diff;
+  }
+  return 0;
 }
 
 /** Return each collection's entries in the contract's collection order. */
