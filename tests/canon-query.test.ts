@@ -139,3 +139,71 @@ test("runs the typed Mastra tool with an offline port", async () => {
   });
   assert.equal(tool.outputSchema?.parse(output).status, "OK");
 });
+
+function entryFor(
+  request: CanonQueryRequest,
+  path: string,
+  certainty = "CANON",
+) {
+  return {
+    kind: "place",
+    record_id: input.entityId,
+    certainty,
+    source: {
+      repository: "AUo959/CanonRec",
+      commit: request.commit,
+      path,
+      layer: request.layer,
+      sha256: "d".repeat(64),
+    },
+    data: {},
+  };
+}
+
+test("requires CANON certainty for canonical facts", async () => {
+  const lookup = createCanonLookup(pin, async (request) => {
+    const result = fixture(request);
+    result.results.canonical_facts = [
+      entryFor(request, "canon/L2/entities/02.json", "APPROX"),
+    ] as never;
+    return result;
+  });
+  assert.deepEqual(await lookup(input), { status: "INVALID_RESPONSE" });
+});
+
+test("enforces page size, strict key order, and the continuation cursor", async () => {
+  const withFacts = (paths: string[], next: unknown) =>
+    createCanonLookup(pin, async (request) => {
+      const result = fixture(request);
+      result.results.assumptions = [];
+      result.results.canonical_facts = paths.map((path) =>
+        entryFor(request, path),
+      ) as never;
+      result.next_after = next as never;
+      return result;
+    });
+  const cursorFor = (path: string) => ({
+    collection: "canonical_facts",
+    kind: "place",
+    record_id: input.entityId,
+    source_path: path,
+  });
+  const a = "canon/L2/entities/a.json";
+  const b = "canon/L2/entities/b.json";
+
+  assert.equal((await withFacts([a, b], cursorFor(b))(input)).status, "OK");
+  assert.equal((await withFacts([a, b], null)(input)).status, "OK");
+  const invalid = [
+    withFacts([b, a], null),
+    withFacts([a, a], null),
+    withFacts([a, b], cursorFor(a)),
+    withFacts([], cursorFor(a)),
+    withFacts(
+      Array.from({ length: 26 }, (_, i) => `canon/L2/entities/${100 + i}.json`),
+      null,
+    ),
+  ];
+  for (const lookup of invalid) {
+    assert.deepEqual(await lookup(input), { status: "INVALID_RESPONSE" });
+  }
+});

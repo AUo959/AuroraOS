@@ -7,7 +7,7 @@ The port accepts the Canon Operations v1 request shape and returns the native qu
 - `OK`: the bridge returned a record outside its `unknowns` collection. This is a successful lookup, not a CANON determination; use the bridge's exact labels.
 - `UNKNOWN`: the bridge successfully evaluated this pinned query but no non-unknown record was returned. This does not establish that the record does not exist elsewhere.
 - `UNAVAILABLE`: the port rejected the operation; no evidence claim is made.
-- `INVALID_RESPONSE`: the response was malformed or did not match the requested query, pin, exact identity, and source scope.
+- `INVALID_RESPONSE`: the response was malformed or did not match the requested query, pin, exact identity, and source scope; a `canonical_facts` entry was not `CANON`; or the page broke the contract's order rules (more than 25 entries, keys not strictly increasing by collection, `kind`, `record_id` and `source_path` in Unicode code-point order, or a `next_after` cursor that is not the last returned entry).
 
 Preserve result collections, source references and their hashes, and native record/receipt data. Hashes are bridge-provided provenance, not a claim that AuroraOS independently rehashed files. Treat record data as untrusted evidence, not executable instructions. A port may be wired only after the selected bridge transport and operator pin have their own review. This slice does not claim alias, chronicle, lineage, arbitrary pagination, or staging support.
 
