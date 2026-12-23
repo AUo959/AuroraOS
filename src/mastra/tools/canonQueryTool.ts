@@ -110,6 +110,8 @@ export interface CanonQueryRequest {
   filters: { entity_ids: string[] };
   page: { limit: number };
 }
+// A parameter name in a function type is a label, not a variable.
+// eslint-disable-next-line no-unused-vars
 export type CanonQueryPort = (request: CanonQueryRequest) => Promise<unknown>;
 type QueryResult = z.infer<typeof resultSchema>;
 type Entry = z.infer<typeof entry>;
