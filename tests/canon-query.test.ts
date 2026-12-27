@@ -193,7 +193,16 @@ test("enforces page size, strict key order, and the continuation cursor", async 
   const bmp = "canon/L2/entities/\uFF61.json";
   const astral = "canon/L2/entities/\u{1F600}.json";
   assert.equal((await withFacts([bmp, astral], null)(input)).status, "OK");
+  // Unpaired surrogates all encode to U+FFFD, so an encoded comparison would call these equal.
+  const replacement = "canon/L2/entities/\uFFFD.json";
+  const unpaired = "canon/L2/entities/\uD800.json";
+  assert.equal(
+    (await withFacts([unpaired, replacement], null)(input)).status,
+    "OK",
+  );
   const invalid = [
+    withFacts([replacement], cursorFor(unpaired)),
+    withFacts([replacement, unpaired], null),
     withFacts([b, a], null),
     withFacts([a, a], null),
     withFacts([astral, bmp], null),
