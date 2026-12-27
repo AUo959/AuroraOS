@@ -135,9 +135,23 @@ function inScopeOf(sourcePaths: string[], path: string): boolean {
   return sourcePaths.some((prefix) => inside(path, prefix));
 }
 
-/** Compare two strings by Unicode code point (UTF-8 byte order is equivalent). */
+/**
+ * Spell a string as fixed-width code points, so plain string order is code
+ * point order. UTF-8 is not used because it turns every unpaired surrogate into
+ * U+FFFD and so makes different keys compare as equal.
+ */
+function codePointKey(text: string): string {
+  return Array.from(text, (char) =>
+    (char.codePointAt(0) ?? 0).toString(16).padStart(6, "0"),
+  ).join("");
+}
+
+/** Compare two strings by Unicode code point. */
 function compareCodePoints(a: string, b: string): number {
-  return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+  const left = codePointKey(a);
+  const right = codePointKey(b);
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
 }
 
 function compareKeys(a: SortKey, b: SortKey): number {
@@ -168,14 +182,12 @@ function collectionLists(result: QueryResult): Entry[][] {
 
 function sortKeys(result: QueryResult): SortKey[] {
   return collectionLists(result).flatMap((list, collection) =>
-    list.map(
-      (item): SortKey => ({
-        collection,
-        kind: item.kind,
-        recordId: item.record_id,
-        path: item.source.path,
-      }),
-    ),
+    list.map((item): SortKey => ({
+      collection,
+      kind: item.kind,
+      recordId: item.record_id,
+      path: item.source.path,
+    })),
   );
 }
 
