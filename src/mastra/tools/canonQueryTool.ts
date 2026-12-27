@@ -136,16 +136,22 @@ function inScopeOf(sourcePaths: string[], path: string): boolean {
 }
 
 /**
- * Compare two strings by Unicode code point. This works on the string itself,
- * because encoding to UTF-8 turns every unpaired surrogate into U+FFFD and so
- * makes different keys compare as equal.
+ * Spell a string as fixed-width code points, so plain string order is code
+ * point order. UTF-8 is not used because it turns every unpaired surrogate into
+ * U+FFFD and so makes different keys compare as equal.
  */
+function codePointKey(text: string): string {
+  return Array.from(text, (char) =>
+    (char.codePointAt(0) ?? 0).toString(16).padStart(6, "0"),
+  ).join("");
+}
+
+/** Compare two strings by Unicode code point. */
 function compareCodePoints(a: string, b: string): number {
-  const left = Array.from(a, (char) => char.codePointAt(0)!);
-  const right = Array.from(b, (char) => char.codePointAt(0)!);
-  const index = left.findIndex((point, i) => point !== right[i]);
-  if (index === -1) return left.length - right.length;
-  return index < right.length ? left[index] - right[index] : 1;
+  const left = codePointKey(a);
+  const right = codePointKey(b);
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
 }
 
 function compareKeys(a: SortKey, b: SortKey): number {
