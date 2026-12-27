@@ -113,7 +113,7 @@ export const knowledgeQueryTool = createTool({
     ),
     index_freshness: z.string(),
   }),
-  execute: async ({ context }) => {
+  execute: async (context) => {
     const documents = await fetchKnowledgeIndex();
 
     const scored = documents

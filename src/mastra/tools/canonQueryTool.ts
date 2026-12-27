@@ -52,7 +52,7 @@ const entry = z
         sha256: z.string().regex(/^[a-f0-9]{64}$/),
       })
       .strict(),
-    data: z.record(z.unknown()),
+    data: z.record(z.string(), z.unknown()),
   })
   .strict();
 const cursor = z
@@ -295,6 +295,6 @@ export function createCanonQueryTool(
       "UNKNOWN is not a negative factual claim. Does not write or promote anything.",
     inputSchema,
     outputSchema,
-    execute: ({ context }) => lookup(context),
+    execute: (input) => lookup(input),
   });
 }

@@ -159,7 +159,7 @@ export const contextualAwarenessTool = createTool({
     coherenceViolations: z.array(z.string()).optional(),
     restorationProtocols: z.array(z.string()).optional(),
   }),
-  execute: async ({ context: { currentInput, operation, threadId, platform, previousContext }, mastra }) => {
+  execute: async ({ currentInput, operation, threadId, platform, previousContext }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🧠 [Contextual Awareness] Initializing contextual processing', { 
       input: currentInput.substring(0, 100), 

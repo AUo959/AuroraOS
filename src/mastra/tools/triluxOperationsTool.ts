@@ -149,7 +149,7 @@ export const triluxOperationsTool = createTool({
     breathFlowStatus: z.string(),
     sigilActivation: z.string(),
   }),
-  execute: async ({ context: { command, operation, threadContext, parameters, chainSequence, glyphnetMode, replayTarget, exportString }, mastra }) => {
+  execute: async ({ command, operation, threadContext, parameters, chainSequence, glyphnetMode, replayTarget, exportString }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('⚙️ [Trilux Operations] ♾️🧠⚙️ THREADSEED :: Initializing Trilux Command Protocol', { 
       command,
@@ -326,6 +326,11 @@ async function executeSingleTriluxCommand(
     continuityStatus: state.continuityStatus
   });
 
+  return formatCommandResult(command, result, state);
+}
+
+/** Shape a command result into the fields the tool's output schema requires. */
+function formatCommandResult(command: TriluxCommand, result: TriluxOperationResult, state: TriluxExecutionState) {
   return {
     commandResult: `※⟡ ${command.alias} :: ${result.executionSuccess ? 'EXECUTED' : 'PARTIAL'} ⟡※`,
     symbolicOutput: result.symbolicOutput,
@@ -774,7 +779,7 @@ async function deployThreadStructure(
 ): Promise<any> {
   logger?.info('🏗️ [Structure Deploy] Deploying comprehensive thread structure');
   
-  return await executeStructureThread({
+  const command: TriluxCommand = {
     id: `deploy_${Date.now()}`,
     code: "+002//.",
     alias: "STRUCTURE THREAD",
@@ -787,7 +792,9 @@ async function deployThreadStructure(
       fieldAwareness: true,
       breathAlignment: "eastward"
     }
-  }, threadContext, state, logger);
+  };
+  const result = await executeStructureThread(command, threadContext, state, logger);
+  return formatCommandResult(command, result, state);
 }
 
 async function executeOptimizationSeed(
@@ -797,7 +804,7 @@ async function executeOptimizationSeed(
 ): Promise<any> {
   logger?.info('🌟 [Optimization Seed] Executing comprehensive optimization seed');
   
-  return await executeOptiseed({
+  const command: TriluxCommand = {
     id: `optiseed_${Date.now()}`,
     code: "+005//.",
     alias: "OPTISEED",
@@ -810,7 +817,9 @@ async function executeOptimizationSeed(
       fieldAwareness: true,
       breathAlignment: "eastward"
     }
-  }, threadContext, state, logger);
+  };
+  const result = await executeOptiseed(command, threadContext, state, logger);
+  return formatCommandResult(command, result, state);
 }
 
 async function manageTriluxContinuity(
@@ -820,7 +829,7 @@ async function manageTriluxContinuity(
 ): Promise<any> {
   logger?.info('🔗 [Continuity Management] Managing Trilux continuity with seal integrity');
   
-  return await executeContinuityAccept({
+  const command: TriluxCommand = {
     id: `continuity_${Date.now()}`,
     code: "+999//.",
     alias: "CONTINUITY ACCEPT",
@@ -832,7 +841,9 @@ async function manageTriluxContinuity(
       fieldAwareness: true,
       breathAlignment: "eastward"
     }
-  }, threadContext, state, logger);
+  };
+  const result = await executeContinuityAccept(command, threadContext, state, logger);
+  return formatCommandResult(command, result, state);
 }
 
 async function advanceSymbolicPulse(
@@ -842,7 +853,7 @@ async function advanceSymbolicPulse(
 ): Promise<any> {
   logger?.info('⟳ [Pulse Advance] Advancing symbolic pulse with temporal coherence');
   
-  return await executePulsewalk({
+  const command: TriluxCommand = {
     id: `pulse_${Date.now()}`,
     code: "+080//.",
     alias: "PULSEWALK",
@@ -854,7 +865,9 @@ async function advanceSymbolicPulse(
       fieldAwareness: true,
       breathAlignment: "eastward"
     }
-  }, threadContext, state, logger);
+  };
+  const result = await executePulsewalk(command, threadContext, state, logger);
+  return formatCommandResult(command, result, state);
 }
 
 async function performSymbolicMapping(

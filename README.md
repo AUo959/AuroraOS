@@ -9,7 +9,7 @@ Aurora / ORIONCORE workspace control plane and the CloudBank API.
 
 ## Development
 
-Use Node.js 22 LTS and npm 10 or later.
+Use Node.js 22.13 or later (22 LTS) and npm 10 or later.
 
 ```sh
 npm ci
@@ -42,7 +42,8 @@ secret manager. Do not commit credentials.
 - Telegram and Slack triggers have separate integration settings; inspect
   `src/triggers/` before enabling them. Slack currently uses Replit connectors.
 - Inngest production serving depends on the deployment environment; see
-  `src/mastra/inngest/`.
+  `src/mastra/inngest/`. The Inngest endpoint is `/inngest/api`. Mastra reserves
+  `/api` for its own routes, so custom routes cannot use that prefix.
 
 Type checking and bundling do not verify live model, database, webhook, Slack,
 Telegram, or Inngest connectivity. Configure and verify those integrations

@@ -112,7 +112,7 @@ export const continuityManagementTool = createTool({
     systemHealth: z.string(),
     recoveryOptions: z.array(z.string()),
   }),
-  execute: async ({ context: { operation, contextVector, stabilityLevel, threadPriority, sessionContext }, mastra }) => {
+  execute: async ({ operation, contextVector, stabilityLevel, threadPriority, sessionContext }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🔗 [Continuity Management] Initializing continuity management systems', { 
       operation, 

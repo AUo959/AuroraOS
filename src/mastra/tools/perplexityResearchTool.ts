@@ -142,7 +142,6 @@ function createPerplexityClient(logger?: IMastraLogger) {
     return createOpenAI({
       baseURL: "https://api.perplexity.ai",
       apiKey: apiKey,
-      compatibility: "compatible"
     });
   } catch (error) {
     logger?.error('🚨 [Perplexity Research] Failed to initialize client:', error);
@@ -208,7 +207,7 @@ export const perplexityResearchTool = createTool({
     citationRelationships: z.array(z.string()),
     synthesisQuality: z.number(),
   }),
-  execute: async ({ context: { 
+  execute: async ({ 
     query, 
     researchMode, 
     model, 
@@ -223,7 +222,7 @@ export const perplexityResearchTool = createTool({
     deduplicationStrength,
     citationCrossValidation,
     semanticVectorDepth
-  }, mastra }) => {
+  }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🔬 [Perplexity Research] ※⟡ Initializing enhanced research protocols ⟡※', { 
       query: query.substring(0, 100),
@@ -332,9 +331,9 @@ Focus on:
 Keep the response focused and informative.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 1000,
+    maxOutputTokens: 1000,
     temperature: 0.2,
   });
   
@@ -378,9 +377,9 @@ Please structure your response with:
 Ensure all claims are well-sourced and verifiable.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2000,
+    maxOutputTokens: 2000,
     temperature: 0.3,
   });
   
@@ -426,9 +425,9 @@ Structure your synthesis as:
 Ensure the synthesis adds value beyond individual source summaries.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2500,
+    maxOutputTokens: 2500,
     temperature: 0.25,
   });
   
@@ -467,9 +466,9 @@ Research Structure:
 Ensure thorough coverage while maintaining focus and coherence.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2800,
+    maxOutputTokens: 2800,
     temperature: 0.28,
   });
   
@@ -515,9 +514,9 @@ For each major claim, provide:
 Maintain academic rigor throughout.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2200,
+    maxOutputTokens: 2200,
     temperature: 0.2,
   });
   
@@ -569,9 +568,9 @@ Comprehensive Research Structure:
 Ensure the research meets academic standards while remaining accessible and actionable.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 3000,
+    maxOutputTokens: 3000,
     temperature: 0.25,
   });
   

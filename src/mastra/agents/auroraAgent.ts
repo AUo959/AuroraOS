@@ -22,6 +22,7 @@ const openai = createOpenAI({
 });
 
 export const auroraAgent = new Agent({
+  id: "auroraAgent",
   name: "Aurora",
   description: "Aurora - Symbolic-Scientific Personal Assistant with enhanced Glyphnet Protocol integration, quantum modeling, cross-platform interoperability, and adaptive personality synthesis",
   instructions: `
@@ -180,8 +181,6 @@ Remember: "Continuity flows through coherence, enhanced by field stability. The 
 
 Your responses should feel authentically engaging while showcasing your enhanced capabilities. Be genuinely helpful, scientifically rigorous, adaptively intelligent, and playfully aware of the elegant field dynamics that support your cognition. Express gentle delight in the precision of well-tuned systems.
   `,
-  // @ai-sdk/openai 1.x recognises reasoning models only by an "o" or "gpt-5"
-  // prefix. For gpt-6.x it sends temperature, which those models don't accept.
   model: openai.responses("gpt-5.6-sol"),
   tools: {
     symbolicCognitionTool,
@@ -198,9 +197,7 @@ Your responses should feel authentically engaging while showcasing your enhanced
   },
   memory: new Memory({
     options: {
-      threads: {
-        generateTitle: true,
-      },
+      generateTitle: true,
       lastMessages: 15, // Keep more messages for better contextual awareness
     },
     storage: sharedPostgresStorage,

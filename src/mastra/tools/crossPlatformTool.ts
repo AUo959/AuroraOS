@@ -58,7 +58,7 @@ export const crossPlatformTool = createTool({
     unifiedOutput: z.string(),
     futureProofing: z.array(z.string()),
   }),
-  execute: async ({ context: { operation, sourceContent, sourcePlatform, targetPlatforms, unificationLevel }, mastra }) => {
+  execute: async ({ operation, sourceContent, sourcePlatform, targetPlatforms, unificationLevel }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🌐 [Cross-Platform] Initializing cross-platform interoperability', { 
       operation, 

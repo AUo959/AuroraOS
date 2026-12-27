@@ -40,7 +40,7 @@ export const qgiaForecastTool = createTool({
     status: z.string(),
     message: z.string(),
   }),
-  execute: async ({ context }) => {
+  execute: async (context) => {
     const requestId = `qsfe-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     const forecastRequest = {

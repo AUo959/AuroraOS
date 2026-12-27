@@ -41,7 +41,7 @@ export const simulationTool = createTool({
     recommendations: z.array(z.string()),
     containmentStatus: z.string(),
   }),
-  execute: async ({ context: { scenario, simulationType }, mastra }) => {
+  execute: async ({ scenario, simulationType }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🖥️ [Simulation] Initializing SIMSTACK environment', { 
       scenario: scenario.substring(0, 100), 

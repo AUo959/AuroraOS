@@ -208,7 +208,7 @@ export const driftMonitoringTool = createTool({
     threadPulseReport: z.string(),
     velatrixHealth: z.string(),
   }),
-  execute: async ({ context: { operation, currentState, alertThreshold, monitoringDepth, systemContext, glyphnetMode, continuityVector, velatrixMode, pulseThreshold }, mastra }) => {
+  execute: async ({ operation, currentState, alertThreshold, monitoringDepth, systemContext, glyphnetMode, continuityVector, velatrixMode, pulseThreshold }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('📡 [Drift Monitoring] Initializing drift monitoring systems', { 
       operation, 

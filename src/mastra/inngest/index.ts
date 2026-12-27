@@ -12,17 +12,17 @@ const {
   cloneStep,
 } = init(inngest);
 
-export function createWorkflow(
+// The cast keeps the generic step types, which spreading the parameters would lose.
+export const createWorkflow = ((
   params: Parameters<typeof originalCreateWorkflow>[0],
-): ReturnType<typeof originalCreateWorkflow> {
-  return originalCreateWorkflow({
+) =>
+  originalCreateWorkflow({
     ...params,
     retryConfig: {
       attempts: 3,
       ...(params.retryConfig ?? {}),
     },
-  });
-}
+  })) as typeof originalCreateWorkflow;
 
 // Export the Inngest client and Inngest-compatible workflow helpers
 export { inngest, createStep, cloneStep };
@@ -43,9 +43,11 @@ export function registerApiRoute<P extends string>(
       {
         id: `api-${path.replace(/^\/+/, "").replaceAll(/\/+/g, "-")}`,
         name: path,
-      },
-      {
-        event: `event/api.${path.replace(/^\/+/, "").replaceAll(/\/+/g, ".")}`,
+        triggers: [
+          {
+            event: `event/api.${path.replace(/^\/+/, "").replaceAll(/\/+/g, ".")}`,
+          },
+        ],
       },
       async ({ event, step }) => {
         await step.run("forward request to Mastra", async () => {
@@ -84,10 +86,12 @@ export function registerApiRoute<P extends string>(
 
 export function registerCronWorkflow(cronExpression: string, workflow: any) {
   const f = inngest.createFunction(
-    { id: "cron-trigger" },
-    [{ event: "replit/cron.trigger" }, { cron: cronExpression }],
+    {
+      id: "cron-trigger",
+      triggers: [{ event: "replit/cron.trigger" }, { cron: cronExpression }],
+    },
     async ({ event, step }) => {
-      const run = await workflow.createRunAsync();
+      const run = await workflow.createRun();
       const result = await run.start({ inputData: {} });
       return result;
     },
@@ -102,7 +106,7 @@ export function inngestServe({
   mastra: Mastra;
   inngest: Inngest;
 }): ReturnType<typeof originalInngestServe> {
-  const wfs = mastra.getWorkflows();
+  const wfs = mastra.listWorkflows();
 
   const functions = new Set<InngestFunction.Any>();
   for (const wf of Object.values(wfs)) {
@@ -117,17 +121,17 @@ export function inngestServe({
   for (const fn of inngestFunctions) {
     functions.add(fn);
   }
-  let serveHost: string | undefined = undefined;
+  let serveOrigin: string | undefined = undefined;
   if (process.env.NODE_ENV === "production") {
     if (process.env.REPLIT_DOMAINS) {
-      serveHost = `https://${process.env.REPLIT_DOMAINS.split(",")[0]}`;
+      serveOrigin = `https://${process.env.REPLIT_DOMAINS.split(",")[0]}`;
     }
   } else {
-    serveHost = "http://localhost:5000";
+    serveOrigin = "http://localhost:5000";
   }
   return originalInngestServe({
     client: inngest,
     functions: Array.from(functions),
-    serveHost,
+    serveOrigin,
   });
 }

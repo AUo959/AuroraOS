@@ -1,5 +1,6 @@
 import { format } from "node:util";
-import { Mastra, type WorkflowResult } from "@mastra/core";
+import { Mastra } from "@mastra/core";
+import type { WorkflowResult } from "@mastra/core/workflows";
 import { IMastraLogger } from "@mastra/core/logger";
 import {
   type AuthTestResponse,
@@ -11,27 +12,11 @@ import {
   ErrorCode,
   WebClient,
 } from "@slack/web-api";
-import type { Context, Handler, MiddlewareHandler } from "hono";
+import type { ApiRoute } from "@mastra/core/server";
+import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
 
 import { registerApiRoute } from "../mastra/inngest";
-
-export type Methods = "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "ALL";
-
-// TODO: Remove when Mastra exports this type.
-export type ApiRoute =
-  | {
-      path: string;
-      method: Methods;
-      handler: Handler;
-      middleware?: MiddlewareHandler | MiddlewareHandler[];
-    }
-  | {
-      path: string;
-      method: Methods;
-      createHandler: ({ mastra }: { mastra: Mastra }) => Promise<Handler>;
-      middleware?: MiddlewareHandler | MiddlewareHandler[];
-    };
 
 export type TriggerInfoSlackOnNewMessage = {
   type: "slack/message.channels";
@@ -204,7 +189,7 @@ function createReactToMessage({
   return async function reactToMessage(
     channel: string,
     timestamp: string,
-    result: WorkflowResult<any, any> | null,
+    result: WorkflowResult<any, any, any, any> | null,
   ) {
     // Remove all of our reactions.
     await removeAllReactions(channel, timestamp);
@@ -228,7 +213,7 @@ export function registerSlackTrigger<
   handler: (
     mastra: Mastra,
     triggerInfo: TriggerInfoSlackOnNewMessage,
-  ) => Promise<WorkflowResult<any, any> | null>;
+  ) => Promise<WorkflowResult<any, any, any, any> | null>;
 }): Array<ApiRoute> {
   return [
     registerApiRoute("/webhooks/slack/action", {

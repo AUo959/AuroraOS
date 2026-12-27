@@ -60,11 +60,10 @@ Respond authentically as Aurora with your unique personality while providing max
       `;
 
       // Generate Aurora's response using all her capabilities
-      const { text } = await auroraAgent.generateLegacy([
+      const { text } = await auroraAgent.generate([
         { role: "user", content: contextualPrompt }
       ], {
-        resourceId: "aurora-slack-bot",
-        threadId: inputData.threadId,
+        memory: { resource: "aurora-slack-bot", thread: inputData.threadId },
         maxSteps: 8, // Allow Aurora to use multiple tools if needed
       });
 

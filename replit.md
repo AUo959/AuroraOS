@@ -48,7 +48,6 @@ Uses **TypeScript** for type safety, **ES Modules**, and **Mastra CLI** for deve
 
 ### Workflow and Event Processing
 -   **inngest**: Event-driven workflow orchestration.
--   **@inngest/realtime**: Real-time event streaming.
 
 ### Database and Storage
 -   **@mastra/libsql**: SQLite compatibility.

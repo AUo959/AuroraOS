@@ -60,7 +60,7 @@ export const constellationStatusTool = createTool({
       unreachable_nodes: z.number(),
     }),
   }),
-  execute: async ({ context }) => {
+  execute: async (context) => {
     const filter = context.node_filter;
     const nodesToCheck =
       filter && filter !== "all"

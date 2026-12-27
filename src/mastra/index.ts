@@ -80,6 +80,10 @@ export const mastra = new Mastra({
   workflows: { auroraSlackWorkflow },
   mcpServers: {
     allTools: new MCPServer({
+      // Used in the URL: /api/mcp/all-tools/mcp. Mastra slugifies it.
+      id: "all-tools",
+      // Also answer clients on the 2025 MCP revisions, which open with `initialize`.
+      legacy: "stateless",
       name: "allTools",
       version: "1.0.0",
       tools: {
@@ -146,9 +150,10 @@ export const mastra = new Mastra({
       },
     ],
     apiRoutes: [
-      // This API route is used to register the Mastra workflow (inngest function) on the inngest server
+      // This API route is used to register the Mastra workflow (inngest function) on the inngest server.
+      // Mastra reserves /api for its built-in routes and refuses to start if a custom route uses it.
       {
-        path: "/api/inngest",
+        path: "/inngest/api",
         method: "ALL",
         createHandler: async ({ mastra }) => inngestServe({ mastra, inngest }),
         // The inngestServe function integrates Mastra workflows with Inngest by:
@@ -159,16 +164,6 @@ export const mastra = new Mastra({
         //    - Handle workflow state persistence and real-time updates
         // 3. Establishing a publish-subscribe system for real-time monitoring
         //    through the workflow:${workflowId}:${runId} channel
-      },
-      // Override default agent endpoint to use legacy handler (fixes deprecation warnings)
-      {
-        path: "/api/agents/auroraAgent/generate",
-        method: "POST",
-        createHandler: async ({ mastra }) => async (c) => {
-          const body = await c.req.json();
-          const result = await auroraAgent.generateLegacy(body.messages, body);
-          return c.json({ text: result.text });
-        },
       },
       // Aurora Slack Integration
       ...registerSlackTrigger({
@@ -211,7 +206,7 @@ export const mastra = new Mastra({
           }
 
           // Execute Aurora's workflow with enhanced context
-          const run = await mastra.getWorkflow("auroraSlackWorkflow").createRunAsync();
+          const run = await mastra.getWorkflow("auroraSlackWorkflow").createRun();
           
           logger?.info("🚀 [Aurora Slack Trigger] Starting Aurora workflow", {
             threadId: `aurora-slack/${triggerInfo.payload.event.thread_ts || triggerInfo.payload.event.ts}`
@@ -241,7 +236,7 @@ export const mastra = new Mastra({
 
 /*  Sanity check 1: Throw an error if there are more than 1 workflows.  */
 // !!!!!! Do not remove this check. !!!!!!
-if (Object.keys(mastra.getWorkflows()).length > 1) {
+if (Object.keys(mastra.listWorkflows()).length > 1) {
   throw new Error(
     "More than 1 workflows found. Currently, more than 1 workflows are not supported in the UI, since doing so will cause app state to be inconsistent.",
   );
@@ -249,7 +244,7 @@ if (Object.keys(mastra.getWorkflows()).length > 1) {
 
 /*  Sanity check 2: Throw an error if there are more than 1 agents.  */
 // !!!!!! Do not remove this check. !!!!!!
-if (Object.keys(mastra.getAgents()).length > 1) {
+if (Object.keys(mastra.listAgents()).length > 1) {
   throw new Error(
     "More than 1 agents found. Currently, more than 1 agents are not supported in the UI, since doing so will cause app state to be inconsistent.",
   );
