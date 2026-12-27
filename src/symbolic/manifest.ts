@@ -28,7 +28,7 @@ export const manifestSchema = z.object({
   team: nonBlank,
   export_time: z.string().datetime(),
   dlp: dlpSchema,
-  meta: z.record(z.unknown()).optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type DlpInfo = z.infer<typeof dlpSchema>;

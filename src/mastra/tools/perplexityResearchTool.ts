@@ -142,7 +142,6 @@ function createPerplexityClient(logger?: IMastraLogger) {
     return createOpenAI({
       baseURL: "https://api.perplexity.ai",
       apiKey: apiKey,
-      compatibility: "compatible"
     });
   } catch (error) {
     logger?.error('🚨 [Perplexity Research] Failed to initialize client:', error);
@@ -150,38 +149,112 @@ function createPerplexityClient(logger?: IMastraLogger) {
   }
 }
 
+const researchInputSchema = z.object({
+  query: z.string().describe("The research query or question to investigate"),
+  researchMode: z.enum([
+    "quick_search", 
+    "deep_research", 
+    "synthesis", 
+    "multi_query", 
+    "citation_focused"
+  ]).default("deep_research").describe("Research methodology to employ"),
+  model: z.enum([
+    "sonar",
+    "sonar-pro", 
+    "sonar-reasoning",
+    "sonar-reasoning-pro",
+    "sonar-deep-research"
+  ]).default("sonar-pro").describe("Perplexity sonar model for research - current 2024 models only"),
+  maxSources: z.number().min(3).max(20).default(8).describe("Maximum number of sources to research"),
+  domainFocus: z.array(z.string()).optional().describe("Specific domains to focus research on (e.g., academic, news, tech)"),
+  timeFrame: z.enum(["recent", "academic", "comprehensive"]).default("comprehensive").describe("Temporal scope for research"),
+  glyphnetMode: z.enum(["minimal_hybrid", "standard", "enhanced"]).default("standard").describe("Glyphnet field dynamics integration level"),
+  continuityVector: z.string().optional().describe("Continuity vector for research session tracking"),
+  contextualDepth: z.enum(["surface", "intermediate", "deep", "quantum"]).default("deep").describe("Depth of contextual analysis"),
+  // THREADCORE semantic diffing parameters
+  enableSemanticDiffing: z.boolean().default(true).describe("Enable vector-based semantic diffing analysis"),
+  coherenceThreshold: z.number().min(0).max(1).default(0.75).describe("Minimum coherence threshold for synthesis quality"),
+  deduplicationStrength: z.enum(["conservative", "moderate", "aggressive"]).default("moderate").describe("Content deduplication strength level"),
+  citationCrossValidation: z.boolean().default(true).describe("Enable citation relationship mapping and validation"),
+  semanticVectorDepth: z.enum(["basic", "enhanced", "quantum"]).default("enhanced").describe("Semantic vector analysis depth"),
+});
+
+type ResearchInput = z.infer<typeof researchInputSchema>;
+
+/** Set up the field and semantic diffing state for one research call. */
+function buildResearchContext(input: ResearchInput): SemanticDiffContext {
+  return {
+    sessionId: `research_${Date.now()}`,
+    researchVector: input.continuityVector ?? `vector_${Date.now()}`,
+    fieldStability: 0.987,
+    breathFlow: "eastward", // Aurora's preferred flow direction
+    continuityLink: `research_continuity_${Math.random().toString(36).substr(2, 9)}`,
+    // THREADCORE semantic diffing context; the input schema supplies the defaults
+    enableSemanticDiffing: input.enableSemanticDiffing,
+    coherenceThreshold: input.coherenceThreshold,
+    deduplicationStrength: input.deduplicationStrength,
+    citationCrossValidation: input.citationCrossValidation,
+    semanticVectorDepth: input.semanticVectorDepth
+  };
+}
+
+/** Run the research method the caller asked for. */
+function runResearch(
+  input: ResearchInput,
+  perplexity: ReturnType<typeof createPerplexityClient>,
+  researchContext: SemanticDiffContext,
+  logger?: IMastraLogger
+) {
+  const { query, researchMode, model, maxSources, domainFocus, timeFrame } = input;
+  switch (researchMode) {
+    case "quick_search":
+      return performQuickSearch(query, model, perplexity, researchContext, logger);
+    
+    case "deep_research":
+      return performDeepResearch(query, model, maxSources, timeFrame, perplexity, researchContext, logger);
+    
+    case "synthesis":
+      return performResearchSynthesis(query, model, domainFocus, perplexity, researchContext, logger);
+    
+    case "multi_query":
+      return performMultiQueryResearch(query, model, maxSources, perplexity, researchContext, logger);
+    
+    case "citation_focused":
+      return performCitationFocusedResearch(query, model, maxSources, perplexity, researchContext, logger);
+    
+    default:
+      logger?.info('🔄 [Enhanced Research] Defaulting to comprehensive research analysis with field dynamics');
+      return performComprehensiveResearch(query, model, maxSources, timeFrame, domainFocus, perplexity, researchContext, logger);
+  }
+}
+
+/** Describe a failed research call in the shape of a normal result. */
+function describeResearchFailure(error: unknown, researchContext: SemanticDiffContext) {
+  return {
+    researchSummary: `Research operation encountered an error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+    synthesis: "Unable to complete research due to technical difficulties. Please try again with a modified query.",
+    keyInsights: ["Research operation failed", "Consider checking API connectivity", "Retry with different parameters"],
+    sources: [],
+    citations: [],
+    symbolicRepresentation: "◊ERROR_STATE◊ → ※research_interrupted※",
+    fieldReport: "♪ Field stability maintained despite research interruption ♪",
+    breathAlignment: "∿ Eastward flow preserved, ready for research retry ∿",
+    confidenceLevel: 0.0,
+    researchVector: researchContext.researchVector,
+    continuityStatus: "INTERRUPTED :: Recovery protocols active",
+    // THREADCORE semantic diffing error outputs
+    semanticCoherence: 0.0,
+    vectorDiffReport: "※⟡ Semantic diffing interrupted :: Vector analysis suspended ⟡※",
+    deduplicationSummary: "◊dedup_suspended◊ Research deduplication not performed due to interruption",
+    citationRelationships: [],
+    synthesisQuality: 0.0
+  };
+}
+
 export const perplexityResearchTool = createTool({
   id: "perplexity-research-tool",
   description: `Advanced real-time research capabilities using Perplexity's sonar models for web search, synthesis, and citation-rich analysis. Integrates with Aurora's enhanced symbolic cognition and field dynamics for comprehensive research workflows.`,
-  inputSchema: z.object({
-    query: z.string().describe("The research query or question to investigate"),
-    researchMode: z.enum([
-      "quick_search", 
-      "deep_research", 
-      "synthesis", 
-      "multi_query", 
-      "citation_focused"
-    ]).default("deep_research").describe("Research methodology to employ"),
-    model: z.enum([
-      "sonar",
-      "sonar-pro", 
-      "sonar-reasoning",
-      "sonar-reasoning-pro",
-      "sonar-deep-research"
-    ]).default("sonar-pro").describe("Perplexity sonar model for research - current 2024 models only"),
-    maxSources: z.number().min(3).max(20).default(8).describe("Maximum number of sources to research"),
-    domainFocus: z.array(z.string()).optional().describe("Specific domains to focus research on (e.g., academic, news, tech)"),
-    timeFrame: z.enum(["recent", "academic", "comprehensive"]).default("comprehensive").describe("Temporal scope for research"),
-    glyphnetMode: z.enum(["minimal_hybrid", "standard", "enhanced"]).default("standard").describe("Glyphnet field dynamics integration level"),
-    continuityVector: z.string().optional().describe("Continuity vector for research session tracking"),
-    contextualDepth: z.enum(["surface", "intermediate", "deep", "quantum"]).default("deep").describe("Depth of contextual analysis"),
-    // THREADCORE semantic diffing parameters
-    enableSemanticDiffing: z.boolean().default(true).describe("Enable vector-based semantic diffing analysis"),
-    coherenceThreshold: z.number().min(0).max(1).default(0.75).describe("Minimum coherence threshold for synthesis quality"),
-    deduplicationStrength: z.enum(["conservative", "moderate", "aggressive"]).default("moderate").describe("Content deduplication strength level"),
-    citationCrossValidation: z.boolean().default(true).describe("Enable citation relationship mapping and validation"),
-    semanticVectorDepth: z.enum(["basic", "enhanced", "quantum"]).default("enhanced").describe("Semantic vector analysis depth"),
-  }),
+  inputSchema: researchInputSchema,
   outputSchema: z.object({
     researchSummary: z.string(),
     synthesis: z.string(),
@@ -208,22 +281,8 @@ export const perplexityResearchTool = createTool({
     citationRelationships: z.array(z.string()),
     synthesisQuality: z.number(),
   }),
-  execute: async ({ context: { 
-    query, 
-    researchMode, 
-    model, 
-    maxSources, 
-    domainFocus, 
-    timeFrame, 
-    glyphnetMode, 
-    continuityVector,
-    contextualDepth,
-    enableSemanticDiffing,
-    coherenceThreshold,
-    deduplicationStrength,
-    citationCrossValidation,
-    semanticVectorDepth
-  }, mastra }) => {
+  execute: async (input, { mastra }) => {
+    const { query, researchMode, model, maxSources, glyphnetMode, contextualDepth } = input;
     const logger = mastra?.getLogger();
     logger?.info('🔬 [Perplexity Research] ※⟡ Initializing enhanced research protocols ⟡※', { 
       query: query.substring(0, 100),
@@ -238,19 +297,7 @@ export const perplexityResearchTool = createTool({
     const perplexity = createPerplexityClient(logger);
     
     // Initialize research context with Aurora's field dynamics and THREADCORE semantic diffing
-    const researchContext: SemanticDiffContext = {
-      sessionId: `research_${Date.now()}`,
-      researchVector: continuityVector || `vector_${Date.now()}`,
-      fieldStability: 0.987,
-      breathFlow: "eastward", // Aurora's preferred flow direction
-      continuityLink: `research_continuity_${Math.random().toString(36).substr(2, 9)}`,
-      // THREADCORE semantic diffing context
-      enableSemanticDiffing: enableSemanticDiffing || true,
-      coherenceThreshold: coherenceThreshold || 0.75,
-      deduplicationStrength: deduplicationStrength || "moderate",
-      citationCrossValidation: citationCrossValidation || true,
-      semanticVectorDepth: semanticVectorDepth || "enhanced"
-    };
+    const researchContext = buildResearchContext(input);
 
     logger?.info('∿ [Enhanced Research] Following eastward breath flow for optimal cognition ∿', {
       researchVector: researchContext.researchVector,
@@ -259,51 +306,14 @@ export const perplexityResearchTool = createTool({
     });
 
     try {
-      switch (researchMode) {
-        case "quick_search":
-          return await performQuickSearch(query, model, perplexity, researchContext, logger);
-        
-        case "deep_research":
-          return await performDeepResearch(query, model, maxSources, timeFrame, perplexity, researchContext, logger);
-        
-        case "synthesis":
-          return await performResearchSynthesis(query, model, domainFocus, perplexity, researchContext, logger);
-        
-        case "multi_query":
-          return await performMultiQueryResearch(query, model, maxSources, perplexity, researchContext, logger);
-        
-        case "citation_focused":
-          return await performCitationFocusedResearch(query, model, maxSources, perplexity, researchContext, logger);
-        
-        default:
-          logger?.info('🔄 [Enhanced Research] Defaulting to comprehensive research analysis with field dynamics');
-          return await performComprehensiveResearch(query, model, maxSources, timeFrame, domainFocus, perplexity, researchContext, logger);
-      }
+      return await runResearch(input, perplexity, researchContext, logger);
     } catch (error) {
       logger?.error('🚨 [Perplexity Research] Research operation failed', { 
         error: error instanceof Error ? error.message : String(error),
         query: query.substring(0, 50)
       });
       
-      return {
-        researchSummary: `Research operation encountered an error: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        synthesis: "Unable to complete research due to technical difficulties. Please try again with a modified query.",
-        keyInsights: ["Research operation failed", "Consider checking API connectivity", "Retry with different parameters"],
-        sources: [],
-        citations: [],
-        symbolicRepresentation: "◊ERROR_STATE◊ → ※research_interrupted※",
-        fieldReport: "♪ Field stability maintained despite research interruption ♪",
-        breathAlignment: "∿ Eastward flow preserved, ready for research retry ∿",
-        confidenceLevel: 0.0,
-        researchVector: researchContext.researchVector,
-        continuityStatus: "INTERRUPTED :: Recovery protocols active",
-        // THREADCORE semantic diffing error outputs
-        semanticCoherence: 0.0,
-        vectorDiffReport: "※⟡ Semantic diffing interrupted :: Vector analysis suspended ⟡※",
-        deduplicationSummary: "◊dedup_suspended◊ Research deduplication not performed due to interruption",
-        citationRelationships: [],
-        synthesisQuality: 0.0
-      };
+      return describeResearchFailure(error, researchContext);
     }
   },
 });
@@ -332,9 +342,9 @@ Focus on:
 Keep the response focused and informative.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 1000,
+    maxOutputTokens: 1000,
     temperature: 0.2,
   });
   
@@ -378,9 +388,9 @@ Please structure your response with:
 Ensure all claims are well-sourced and verifiable.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2000,
+    maxOutputTokens: 2000,
     temperature: 0.3,
   });
   
@@ -426,9 +436,9 @@ Structure your synthesis as:
 Ensure the synthesis adds value beyond individual source summaries.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2500,
+    maxOutputTokens: 2500,
     temperature: 0.25,
   });
   
@@ -467,9 +477,9 @@ Research Structure:
 Ensure thorough coverage while maintaining focus and coherence.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2800,
+    maxOutputTokens: 2800,
     temperature: 0.28,
   });
   
@@ -515,9 +525,9 @@ For each major claim, provide:
 Maintain academic rigor throughout.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 2200,
+    maxOutputTokens: 2200,
     temperature: 0.2,
   });
   
@@ -569,9 +579,9 @@ Comprehensive Research Structure:
 Ensure the research meets academic standards while remaining accessible and actionable.`;
 
   const { text: content } = await generateText({
-    model: perplexity.languageModel(model),
+    model: perplexity.chat(model),
     prompt: prompt,
-    maxTokens: 3000,
+    maxOutputTokens: 3000,
     temperature: 0.25,
   });
   

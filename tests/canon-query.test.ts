@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RuntimeContext } from "@mastra/core/runtime-context";
 import {
   createCanonLookup,
   createCanonQueryTool,
   type CanonQueryRequest,
   type CanonQueryScope,
 } from "../src/mastra/tools/canonQueryTool";
+import { runTool } from "./support/run-tool";
 
 const pin: CanonQueryScope = {
   layer: "L2",
@@ -132,12 +132,8 @@ test("validates the configured scope and rejects agent-supplied scope", async ()
 
 test("runs the typed Mastra tool with an offline port", async () => {
   const tool = createCanonQueryTool(pin, async (request) => fixture(request));
-  const output = await tool.execute({
-    context: input,
-    runtimeContext: new RuntimeContext(),
-    tracingContext: {},
-  });
-  assert.equal(tool.outputSchema?.parse(output).status, "OK");
+  const output = await runTool(tool, input);
+  assert.equal(output.status, "OK");
 });
 
 function entryFor(

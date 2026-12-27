@@ -189,7 +189,7 @@ export const symbolicCognitionTool = createTool({
       anchors: z.array(z.object({ id: z.string(), stability: z.number() })),
     }).optional(),
   }),
-  execute: async ({ context: { input, operation, context, glyphnetMode, continuityVector, governanceTarget, threadCoordinationLevel, alignmentVector, layerStabilityTarget }, mastra }) => {
+  execute: async ({ input, operation, context, glyphnetMode, continuityVector, governanceTarget, threadCoordinationLevel, alignmentVector, layerStabilityTarget }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🔧 [Symbolic Cognition] Starting symbolic processing', { 
       input: input.substring(0, 100), 

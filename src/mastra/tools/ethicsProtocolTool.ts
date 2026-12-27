@@ -74,7 +74,7 @@ export const ethicsProtocolTool = createTool({
     toolExecutionContext: z.object({
       toolName: z.string().describe("Name of the tool being validated"),
       operation: z.string().describe("Operation or function being performed"),
-      parameters: z.record(z.any()).describe("Tool parameters and configuration"),
+      parameters: z.record(z.string(), z.any()).describe("Tool parameters and configuration"),
       userIntent: z.string().describe("User's stated or inferred intent"),
       executionEnvironment: z.string().default("standard").describe("Execution environment context"),
       previousTools: z.array(z.string()).default([]).describe("Previously executed tools in this session"),
@@ -99,7 +99,7 @@ export const ethicsProtocolTool = createTool({
     interventions: z.array(z.string()),
     protocolCompliance: z.string(),
   }),
-  execute: async ({ context: { validationMode, toolExecutionContext, ethicsParameters, systemContext }, mastra }) => {
+  execute: async ({ validationMode, toolExecutionContext, ethicsParameters, systemContext }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🛡️ [Picard_Delta_3] Initializing THREADCORE-inspired ethics protocol validation', { 
       validationMode,

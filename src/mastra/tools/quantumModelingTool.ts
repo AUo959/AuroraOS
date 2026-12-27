@@ -39,7 +39,7 @@ export const quantumModelingTool = createTool({
     recommendations: z.array(z.string()),
     dimensionalInsights: z.array(z.string()),
   }),
-  execute: async ({ context: { problem, modelType }, mastra }) => {
+  execute: async ({ problem, modelType }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🔬 [Quantum Modeling] Initializing quantum computational framework', { 
       problem: problem.substring(0, 100), 

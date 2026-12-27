@@ -45,7 +45,7 @@ export const useCaseAdaptationTool = createTool({
     engagementPattern: z.string(),
     contextualAdjustments: z.array(z.string()),
   }),
-  execute: async ({ context: { request, domain, userContext, platformContext, previousInteractions }, mastra }) => {
+  execute: async ({ request, domain, userContext, platformContext, previousInteractions }, { mastra }) => {
     const logger = mastra?.getLogger();
     logger?.info('🎯 [Use Case Adaptation] Analyzing request for optimal adaptation strategy', { 
       request: request.substring(0, 100), 
