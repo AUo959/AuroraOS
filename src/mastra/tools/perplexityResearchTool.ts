@@ -185,21 +185,21 @@ type ResearchInput = z.infer<typeof researchInputSchema>;
 function buildResearchContext(input: ResearchInput): SemanticDiffContext {
   return {
     sessionId: `research_${Date.now()}`,
-    researchVector: input.continuityVector || `vector_${Date.now()}`,
+    researchVector: input.continuityVector ?? `vector_${Date.now()}`,
     fieldStability: 0.987,
     breathFlow: "eastward", // Aurora's preferred flow direction
     continuityLink: `research_continuity_${Math.random().toString(36).substr(2, 9)}`,
-    // THREADCORE semantic diffing context
-    enableSemanticDiffing: input.enableSemanticDiffing || true,
-    coherenceThreshold: input.coherenceThreshold || 0.75,
-    deduplicationStrength: input.deduplicationStrength || "moderate",
-    citationCrossValidation: input.citationCrossValidation || true,
-    semanticVectorDepth: input.semanticVectorDepth || "enhanced"
+    // THREADCORE semantic diffing context; the input schema supplies the defaults
+    enableSemanticDiffing: input.enableSemanticDiffing,
+    coherenceThreshold: input.coherenceThreshold,
+    deduplicationStrength: input.deduplicationStrength,
+    citationCrossValidation: input.citationCrossValidation,
+    semanticVectorDepth: input.semanticVectorDepth
   };
 }
 
 /** Run the research method the caller asked for. */
-async function runResearch(
+function runResearch(
   input: ResearchInput,
   perplexity: ReturnType<typeof createPerplexityClient>,
   researchContext: SemanticDiffContext,
@@ -208,23 +208,23 @@ async function runResearch(
   const { query, researchMode, model, maxSources, domainFocus, timeFrame } = input;
   switch (researchMode) {
     case "quick_search":
-      return await performQuickSearch(query, model, perplexity, researchContext, logger);
+      return performQuickSearch(query, model, perplexity, researchContext, logger);
     
     case "deep_research":
-      return await performDeepResearch(query, model, maxSources, timeFrame, perplexity, researchContext, logger);
+      return performDeepResearch(query, model, maxSources, timeFrame, perplexity, researchContext, logger);
     
     case "synthesis":
-      return await performResearchSynthesis(query, model, domainFocus, perplexity, researchContext, logger);
+      return performResearchSynthesis(query, model, domainFocus, perplexity, researchContext, logger);
     
     case "multi_query":
-      return await performMultiQueryResearch(query, model, maxSources, perplexity, researchContext, logger);
+      return performMultiQueryResearch(query, model, maxSources, perplexity, researchContext, logger);
     
     case "citation_focused":
-      return await performCitationFocusedResearch(query, model, maxSources, perplexity, researchContext, logger);
+      return performCitationFocusedResearch(query, model, maxSources, perplexity, researchContext, logger);
     
     default:
       logger?.info('🔄 [Enhanced Research] Defaulting to comprehensive research analysis with field dynamics');
-      return await performComprehensiveResearch(query, model, maxSources, timeFrame, domainFocus, perplexity, researchContext, logger);
+      return performComprehensiveResearch(query, model, maxSources, timeFrame, domainFocus, perplexity, researchContext, logger);
   }
 }
 
