@@ -1,6 +1,6 @@
 import { format } from "node:util";
 import { Mastra } from "@mastra/core";
-import type { WorkflowResult } from "@mastra/core/workflows";
+import type { WorkflowRunStatus } from "@mastra/core/workflows";
 import { IMastraLogger } from "@mastra/core/logger";
 import {
   type AuthTestResponse,
@@ -17,6 +17,9 @@ import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
 
 import { registerApiRoute } from "../mastra/inngest";
+
+/** The part of a workflow result the Slack trigger reacts to. */
+type SlackWorkflowResult = { status: WorkflowRunStatus };
 
 export type TriggerInfoSlackOnNewMessage = {
   type: "slack/message.channels";
@@ -189,7 +192,7 @@ function createReactToMessage({
   return async function reactToMessage(
     channel: string,
     timestamp: string,
-    result: WorkflowResult<any, any, any, any> | null,
+    result: SlackWorkflowResult | null,
   ) {
     // Remove all of our reactions.
     await removeAllReactions(channel, timestamp);
@@ -213,7 +216,7 @@ export function registerSlackTrigger<
   handler: (
     mastra: Mastra,
     triggerInfo: TriggerInfoSlackOnNewMessage,
-  ) => Promise<WorkflowResult<any, any, any, any> | null>;
+  ) => Promise<SlackWorkflowResult | null>;
 }): Array<ApiRoute> {
   return [
     registerApiRoute("/webhooks/slack/action", {
